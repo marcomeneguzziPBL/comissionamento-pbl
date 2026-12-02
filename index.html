@@ -623,8 +623,8 @@ const CONTENCIOSO_NOMES = ["Amanda", "Brenna", "Raphaelly"];
 // Internamente o time usa a estrutura "juridico" (inseridos, liquidados, precatório, treinamento) com acordos para todos.
 const GN_ROTULO   = 'Geração de Negócios';
 const GN_INICIO   = 202611;                                                      // aaaamm
-const GN_NOMES    = ["Bárbara", "Daniel", "Fernando", "Hilary", "Nicolli", "Tarciane"];
-const GN_INS_LIQ  = ["daniel", "fernando", "nicolli", "tarciane"];               // quem tem inseridos e liquidados
+const GN_NOMES    = ["Bárbara", "Daniel", "Fernando", "Hilary", "Tarciane"];
+const GN_INS_LIQ  = ["daniel", "fernando", "tarciane"];                           // quem tem inseridos e liquidados
 const CONTENCIOSO_GN = ["Amanda", "Raphaelly", "Rodrigo", "Vitória"];
 const modoGN      = () => state.modo === 'gn';
 const rotuloTipo  = tipo => tipo === 'comercial' ? 'Comercial' : (modoGN() ? GN_ROTULO : 'Jurídico');
