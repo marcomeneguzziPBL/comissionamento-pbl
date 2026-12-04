@@ -623,6 +623,7 @@ const CONTENCIOSO_NOMES = ["Amanda", "Brenna", "Raphaelly"];
 // Comercial e Jurídico viram um único time. O modo liga sozinho quando a planilha é de 11/2026 em diante
 // (e vem gravado nas sessões salvas); sessões e planilhas anteriores seguem o modelo Comercial + Jurídico.
 // Internamente o time usa a estrutura "juridico" (inseridos, liquidados, precatório, treinamento) com acordos para todos.
+const TITULO_RELATORIO = 'PBL · Remuneração variável';   // título dos relatórios (PDF e card PNG)
 const GN_ROTULO   = 'Geração de Negócios';
 const GN_INICIO   = 202611;                                                      // aaaamm
 const GN_NOMES    = ["Bárbara", "Daniel", "Fernando", "Hilary", "Nicolli", "Tarciane"];
@@ -2253,16 +2254,16 @@ function cardPNGHTML(tipo, key) {
   <style>
     .pc-wrap{width:440px;background:#fff;padding:18px;font-family:'Space Grotesk','Segoe UI',Arial,sans-serif;color:#111;box-sizing:border-box}
     .pc-wrap *{box-sizing:border-box;margin:0}
-    .pc-h{display:flex;justify-content:space-between;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#0D4A3A;margin:0 4px 10px}
+    .pc-band{display:flex;justify-content:space-between;white-space:nowrap;gap:10px;background:#0D4A3A;color:#fff;padding:11px 18px;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
     .pc-card{border:1px solid #c2d9d1;border-radius:12px;overflow:hidden}
-    .pc-top{padding:16px 18px 6px;display:flex;justify-content:space-between;align-items:center}
-    .pc-name{font-size:18px;font-weight:700}
-    .pc-tag{font-size:10px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;padding:3px 8px;border-radius:4px}
+    .pc-top{padding:18px 18px 14px}
+    .pc-name{display:block;font-size:26px;font-weight:700;line-height:1.1}
+    .pc-tag{display:inline-block;margin-top:8px;font-size:10px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;padding:3px 8px;border-radius:4px}
     .tag-com{background:#dff0e9;color:#0D4A3A}.tag-jur{background:#fdf3e0;color:#9c7a34}.tag-fin{background:#e8eaf6;color:#3949ab}.tag-cont{background:#fbe4e8;color:#a13a52}.tag-calc{background:#e0f2f1;color:#00796b}
-    .pc-stats{display:flex;border-bottom:1px solid #c2d9d1;margin-top:8px}
+    .pc-stats{display:flex;border-top:1px solid #c2d9d1;border-bottom:1px solid #c2d9d1;background:#f4f9f7}
     .pc-stat{flex:1;text-align:center;padding:8px 4px 12px}
     .pc-stat+.pc-stat{border-left:1px solid #c2d9d1}
-    .pc-sv{font-size:17px;font-weight:700;color:#0D4A3A;line-height:1}
+    .pc-sv{font-size:14px;font-weight:700;color:#0D4A3A;line-height:1.1}
     .pc-sl{font-size:10px;color:#546860;margin-top:3px}
     .pc-body{padding:12px 18px 8px}
     .pc-grp{font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#546860;border-bottom:1px solid #c2d9d1;padding:4px 0 6px;margin:2px 0 6px}
@@ -2279,10 +2280,10 @@ function cardPNGHTML(tipo, key) {
     .pc-tv{font-size:14px;font-weight:700;color:#0D4A3A;display:block}.pc-tv.pc-big{font-size:17px}
     .pc-f{font-size:10px;color:#7aaa9a;text-align:right;margin:10px 4px 0}
   </style>
-  <div class="pc-h"><span>Comissionamento PBL</span><span>${mesRef}</span></div>
   <div class="pc-card">
+    <div class="pc-band"><span>${TITULO_RELATORIO}</span><span>${mesRef}</span></div>
     <div class="pc-top"><span class="pc-name">${det.nome}</span><span class="pc-tag ${det.tagCls}">${det.tag}</span></div>
-    ${det.stats ? `<div class="pc-stats">${det.stats.map(x => `<div class="pc-stat"><div class="pc-sv"${x.pequeno ? ' style="font-size:16px;white-space:nowrap"' : ''}>${x.v}</div><div class="pc-sl">${x.l}</div>${x.s ? `<div class="pc-sl">${x.s}</div>` : ''}</div>`).join('')}</div>${det.linhaCreditos ? `<div style="text-align:center;font-size:12px;font-weight:600;color:#0D4A3A;padding:7px 0;border-bottom:1px solid #c2d9d1">${det.linhaCreditos}</div>` : ''}` : '<div style="height:8px;border-bottom:1px solid #c2d9d1"></div>'}
+    ${det.stats ? `<div class="pc-stats">${det.stats.map(x => `<div class="pc-stat"><div class="pc-sv"${x.pequeno ? ' style="white-space:nowrap"' : ''}>${x.v}</div><div class="pc-sl">${x.l}</div>${x.s ? `<div class="pc-sl">${x.s}</div>` : ''}</div>`).join('')}</div>${det.linhaCreditos ? `<div style="text-align:center;font-size:12px;font-weight:600;color:#0D4A3A;padding:7px 0;border-bottom:1px solid #c2d9d1">${det.linhaCreditos}</div>` : ''}` : '<div style="height:8px;border-bottom:1px solid #c2d9d1"></div>'}
     <div class="pc-body">
       ${dois ? `<div class="pc-grp">Comissões</div>${det.com.map(linha).join('')}` : ''}
       <div class="pc-grp${dois ? ' g2' : ''}">Prêmios</div>${det.pre.map(linha).join('')}
@@ -2468,7 +2469,7 @@ function gerarPDF(sel) {
 
   let html = `<!DOCTYPE html><html lang="pt-BR"><head>
   <meta charset="UTF-8">
-  <title>Comissionamento PBL — ${mesRef}</title>
+  <title>${TITULO_RELATORIO} — ${mesRef}</title>
   <style>
     *{margin:0;padding:0;box-sizing:border-box}
     body{font-family:'Segoe UI',Arial,sans-serif;font-size:12px;color:#111;background:#fff}
@@ -2514,7 +2515,7 @@ function gerarPDF(sel) {
     .tot-val{font-size:13px;font-weight:700;color:#0D4A3A;margin-top:2px}
     @media print{body{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
     @page{size:A4;margin:16mm 12mm 16mm;
-      @top-left{content:"Comissionamento PBL — ${mesRef.replace(/["\\]/g,'')}";font:9px 'Segoe UI',Arial,sans-serif;color:#546860}
+      @top-left{content:"${TITULO_RELATORIO} — ${mesRef.replace(/["\\]/g,'')}";font:9px 'Segoe UI',Arial,sans-serif;color:#546860}
       @top-right{content:"Gerado em ${new Date().toLocaleDateString('pt-BR')}";font:9px 'Segoe UI',Arial,sans-serif;color:#546860}
       @bottom-right{content:"Página " counter(page) " de " counter(pages);font:9px 'Segoe UI',Arial,sans-serif;color:#546860}}
     .resumo{page-break-after:always}
@@ -2551,7 +2552,7 @@ function gerarPDF(sel) {
     .resumo tr.pes{page-break-inside:avoid}
     .resumo tr.total td{font-weight:700;background:#dff0e9;border-top:2px solid #0D4A3A}
   </style></head><body>
-  <h1>Comissionamento PBL</h1>
+  <h1>${TITULO_RELATORIO}</h1>
   <div class="subtitle">Competência: ${mesRef} · Gerado em ${new Date().toLocaleDateString('pt-BR')}</div>`;
 
   function pessoaHTML(tipo, key) {
@@ -2599,7 +2600,7 @@ function gerarPDF(sel) {
   const media  = resumo.pessoasUnicas > 0 ? totG / resumo.pessoasUnicas : 0;
   const baseLinhas = state.conferencia ? `${fmtN(state.conferencia.linhasPagas)} linhas pagas na planilha` : '';
   html += `<div class="resumo">
-    <h2>Resumo gerencial · Remuneração variável</h2>
+    <h2>Resumo gerencial</h2>
     <div class="rsub">Competência: <b>${mesRef}</b>${filtrado ? ' · times: <b>' + sel.join(', ') + '</b>' : ''}${baseLinhas ? ' · base: ' + baseLinhas : ''} · valores em reais (R$)</div>
 
     <div class="kpis">
