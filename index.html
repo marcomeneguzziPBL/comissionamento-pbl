@@ -135,6 +135,7 @@ body{background:var(--bg);background-color:var(--bg-solid);color:var(--tx);font-
 .tag.comercial{background:var(--tag-c-bg);color:var(--tag-c-tx)}
 .tag.juridico{background:var(--tag-j-bg);color:var(--tag-j-tx)}
 .gn-only{display:none}
+body.modo-gn .cl-only{display:none}
 body.modo-gn .gn-only{display:table-cell}
 .tag.financeiro{background:var(--tag-f-bg);color:var(--tag-f-tx)}
 .tag.contencioso{background:var(--tag-k-bg);color:var(--tag-k-tx)}
@@ -411,12 +412,12 @@ tr:not(.totals-row):hover td{opacity:.85;cursor:pointer}
               <th>Nome</th>
               <th>Volume</th>
               <th class="th-com th-com-first">Créditos comprados</th>
-              <th class="th-com">Créditos adicionais</th>
+              <th class="th-com">Créditos comprados adicionais</th>
               <th class="th-com">Créditos acordos</th>
               <th class="th-com th-com-last">Créditos acordos adicionais</th>
               <th class="th-pre th-pre-first">Objetivo de volume</th>
-              <th class="th-pre">Objetivo coletivo</th>
-              <th class="th-pre th-pre-last">Campanha</th>
+              <th class="th-pre cl-only">Objetivo coletivo</th>
+              <th class="th-pre th-pre-last cl-only">Campanha</th>
               <th>Total</th>
             </tr></thead>
             <tbody id="tbody-comercial"></tbody>
@@ -444,7 +445,7 @@ tr:not(.totals-row):hover td{opacity:.85;cursor:pointer}
               <th>Nome</th>
               <th>Volume</th>
               <th class="th-com th-com-first">Créditos comprados</th>
-              <th class="th-com">Créditos adicionais</th>
+              <th class="th-com">Créditos comprados adicionais</th>
               <th class="th-com gn-only">Créditos acordos</th>
               <th class="th-com gn-only">Créditos acordos adicionais</th>
               <th class="th-com">Precatório</th>
@@ -452,9 +453,9 @@ tr:not(.totals-row):hover td{opacity:.85;cursor:pointer}
               <th class="th-com">Processos inseridos</th>
               <th class="th-com th-com-last">Processos liquidados</th>
               <th class="th-pre th-pre-first">Objetivo de volume</th>
-              <th class="th-pre">Objetivo coletivo</th>
+              <th class="th-pre cl-only">Objetivo coletivo</th>
               <th class="th-pre">Treinamento</th>
-              <th class="th-pre th-pre-last">Campanha</th>
+              <th class="th-pre th-pre-last cl-only">Campanha</th>
               <th>Total</th>
             </tr></thead>
             <tbody id="tbody-juridico"></tbody>
@@ -475,7 +476,7 @@ tr:not(.totals-row):hover td{opacity:.85;cursor:pointer}
               <th>Nome</th>
               <th class="th-pre th-pre-first">Prêmio execução</th>
               <th class="th-pre">Prêmio resultado</th>
-              <th class="th-pre th-pre-last">Objetivo coletivo</th>
+              <th class="th-pre th-pre-last cl-only">Objetivo coletivo</th>
               <th>Total</th>
             </tr></thead>
             <tbody id="tbody-administrativo"></tbody>
@@ -496,7 +497,7 @@ tr:not(.totals-row):hover td{opacity:.85;cursor:pointer}
               <th>Nome</th>
               <th class="th-pre th-pre-first">Prêmio execução</th>
               <th class="th-pre">Prêmio resultado</th>
-              <th class="th-pre th-pre-last">Objetivo coletivo</th>
+              <th class="th-pre th-pre-last cl-only">Objetivo coletivo</th>
               <th>Total</th>
             </tr></thead>
             <tbody id="tbody-calculos"></tbody>
@@ -518,7 +519,7 @@ tr:not(.totals-row):hover td{opacity:.85;cursor:pointer}
               <th class="th-pre th-pre-first">Prêmio execução</th>
               <th class="th-pre">Prêmio resultado</th>
               <th class="th-pre">Treinamento</th>
-              <th class="th-pre th-pre-last">Objetivo coletivo</th>
+              <th class="th-pre th-pre-last cl-only">Objetivo coletivo</th>
               <th>Total</th>
             </tr></thead>
             <tbody id="tbody-contencioso"></tbody>
@@ -630,6 +631,11 @@ const modoGN      = () => state.modo === 'gn';
 const rotuloTipo  = tipo => tipo === 'comercial' ? 'Comercial' : (modoGN() ? GN_ROTULO : 'Jurídico');
 const temAcordo   = tipo => tipo === 'comercial' || (modoGN() && tipo === 'juridico');
 const temInsLiq   = (tipo, d) => tipo === 'juridico' && !!d && (!modoGN() || GN_INS_LIQ.includes(chaveNome(d.nome)));
+// No modelo Geração de Negócios (11/2026 em diante) "Objetivo coletivo" e "Campanha" deixam de existir
+const temObjCol  = () => !modoGN();
+const temCamp    = () => !modoGN();
+const objColTipo = tipo => temObjCol() ? (state.manuais[`obj_col_${tipo}`] || 0) : 0;
+const campPessoa = key  => temCamp() ? getManual(key, 'camp') : 0;
 const timesExport = () => [...(modoGN() ? [] : ['Comercial']), rotuloTipo('juridico'), ...Object.values(TIMES_PREMIO).map(T => T.label)];
 
 // ── REGRAS ESPECÍFICAS DO JURÍDICO (por nome normalizado) ────────────────
@@ -763,6 +769,7 @@ const TIMES_PREMIO = {
 const premioPessoa = (t, key) => TIMES_PREMIO[t].pessoas.find(x => x.key === key);
 const premioVal    = (p, campo) => state.manuais[p[campo]] || 0;   // campo: 'exec' | 'res'
 const objTime      = t => {
+  if (!temObjCol()) return 0;
   const T = TIMES_PREMIO[t], v = state.manuais[T.objKey];
   return v !== undefined ? v : (T.objLegacy ? (state.manuais[T.objLegacy] || 0) : 0);
 };
@@ -1013,7 +1020,7 @@ function temLancamento(tipo, key) {
     return !!pe && (premioVal(pe, 'exec') > 0 || premioVal(pe, 'res') > 0 || premioVal(pe, 'trein') > 0);
   }
   const m = state.manuais[key] || {};
-  return CAMPOS_MANUAIS.some(f => (m[f] || 0) > 0);
+  return CAMPOS_MANUAIS.some(f => (f !== 'camp' || temCamp()) && (m[f] || 0) > 0);
 }
 function pessoasAtivas() {
   const out = [];
@@ -1251,7 +1258,7 @@ function renderTime(tipo) {
     let comissoesHTML = `
       <div class="card-group-label">Comissões</div>
       <div class="row"><span class="lbl">Créditos comprados<br><span style="font-size:11px;color:var(--mu)">${fmtN(d.creditos)} × ${TXT.cred}</span></span><span class="val">${fmt(comNormal)}</span></div>
-      <div class="row"><span class="lbl">Créditos adicionais<br><span style="font-size:11px;color:var(--mu)">${fmtN(d.adicionais)} × ${TXT.cred}</span></span><span class="val">${fmt(comAdic)}</span></div>
+      <div class="row"><span class="lbl">Créditos comprados adicionais<br><span style="font-size:11px;color:var(--mu)">${fmtN(d.adicionais)} × ${TXT.cred}</span></span><span class="val">${fmt(comAdic)}</span></div>
       ${temAcordo(tipo) ? `
       <div class="row"><span class="lbl">Créditos acordos<br><span style="font-size:11px;color:var(--mu)" id="acordo-sub-${sid(key)}">0 × ${TXT.cred}</span></span><span class="val" id="row-acordo-val-${sid(key)}">R$ 0,00</span></div>
       <div class="row"><span class="lbl">Créditos acordos adicionais<br><span style="font-size:11px;color:var(--mu)" id="acordo2-sub-${sid(key)}">0 × ${TXT.cred}</span></span><span class="val" id="row-acordo2-val-${sid(key)}">R$ 0,00</span></div>
@@ -1270,8 +1277,8 @@ function renderTime(tipo) {
         <div class="card-divider"></div>
         <div class="card-group-label">Prêmios</div>
         <div class="row"><span class="lbl">Objetivo de volume</span><span class="val">${fmt(pVol)}</span></div>
-        <div class="row"><span class="lbl">Objetivo coletivo</span><span class="val" id="row-objcol-val-${sid(key)}">R$ 0,00</span></div>
-        <div class="row"><span class="lbl">Campanha</span><span class="val" id="row-camp-val-${sid(key)}">R$ 0,00</span></div>
+        ${temObjCol() ? `<div class="row"><span class="lbl">Objetivo coletivo</span><span class="val" id="row-objcol-val-${sid(key)}">R$ 0,00</span></div>
+        <div class="row"><span class="lbl">Campanha</span><span class="val" id="row-camp-val-${sid(key)}">R$ 0,00</span></div>` : ''}
         ${tipo==='juridico' ? `
         <div class="row" id="row-trein-${sid(key)}" style="display:none"><span class="lbl">Treinamento</span><span class="val" id="row-trein-val-${sid(key)}">R$ 0,00</span></div>` : ''}
         `;
@@ -1333,9 +1340,9 @@ function renderTime(tipo) {
       const acordoVal  = temAcordo(tipo) ? getManual(key,'acordo')  * CFG.CREDITO_VAL : 0;
       const acordo2Val = temAcordo(tipo) ? getManual(key,'acordo2') * CFG.CREDITO_VAL : 0;
       const precVal = (getManual(key,'prec') + getManual(key,'prec2')) * CFG.PRECATORIO_VAL;
-      const objCol  = state.manuais[`obj_col_${tipo}`]||0;
+      const objCol  = objColTipo(tipo);
       const trein   = temTrein(d) ? getManual(key,'trein') : 0;
-      const camp    = getManual(key,'camp');
+      const camp    = campPessoa(key);
       const rowTotal = comissao + insVal + liqVal + precVal + pVol + objCol + trein + camp + acordoVal + acordo2Val;
       tr.innerHTML=`
         <td>${nomeDisp}</td>
@@ -1349,17 +1356,17 @@ function renderTime(tipo) {
         <td class="td-com" id="s-ins-${sid(key)}">${fmt(insVal)}</td>
         <td class="td-com-last" id="s-liq-${sid(key)}">${fmt(liqVal)}</td>
         <td class="td-pre-first" id="s-pvol-${tipo}-${sid(key)}">${fmt(pVol)}</td>
-        <td class="td-pre" id="s-objcol-${tipo}-${sid(key)}">${fmt(objCol)}</td>
+        <td class="td-pre cl-only" id="s-objcol-${tipo}-${sid(key)}">${fmt(objCol)}</td>
         <td class="td-pre" id="s-trein-${tipo}-${sid(key)}">${fmt(trein)}</td>
-        <td class="td-pre-last" id="s-camp-${tipo}-${sid(key)}">${fmt(camp)}</td>
+        <td class="td-pre-last cl-only" id="s-camp-${tipo}-${sid(key)}">${fmt(camp)}</td>
         <td id="s-tot-${tipo}-${sid(key)}">${fmt(rowTotal)}</td>`;
     } else {
-      const objCol   = state.manuais[`obj_col_${tipo}`]||0;
+      const objCol   = objColTipo(tipo);
       const acordoQt  = getManual(key,'acordo');
       const acordo2Qt = getManual(key,'acordo2');
       const acordoVal  = acordoQt * CFG.CREDITO_VAL;
       const acordo2Val = acordo2Qt * CFG.CREDITO_VAL;
-      const camp = getManual(key,'camp');
+      const camp = campPessoa(key);
       const rowTotal = comissao + pVol + objCol + acordoVal + acordo2Val + camp;
       tr.innerHTML=`
         <td>${nomeDisp}</td>
@@ -1369,8 +1376,8 @@ function renderTime(tipo) {
         <td class="td-com" id="s-acordo-${tipo}-${sid(key)}">${fmt(acordoVal)}</td>
         <td class="td-com-last" id="s-acordo2-${tipo}-${sid(key)}">${fmt(acordo2Val)}</td>
         <td class="td-pre-first" id="s-pvol-${tipo}-${sid(key)}">${fmt(pVol)}</td>
-        <td class="td-pre" id="s-objcol-${tipo}-${sid(key)}">${fmt(objCol)}</td>
-        <td class="td-pre-last" id="s-camp-${tipo}-${sid(key)}">${fmt(camp)}</td>
+        <td class="td-pre cl-only" id="s-objcol-${tipo}-${sid(key)}">${fmt(objCol)}</td>
+        <td class="td-pre-last cl-only" id="s-camp-${tipo}-${sid(key)}">${fmt(camp)}</td>
         <td id="s-tot-${tipo}-${sid(key)}">${fmt(rowTotal)}</td>`;
     }
     tbodyEl.appendChild(tr);
@@ -1396,9 +1403,9 @@ function renderTime(tipo) {
       <td class="td-com" id="st-ins-${tipo}">${fmt(totIns)}</td>
       <td class="td-com-last" id="st-liq-${tipo}">${fmt(totLiq)}</td>
       <td class="td-pre-first" id="st-pvol-${tipo}">${fmt(totPvol)}</td>
-      <td class="td-pre" id="st-objcol-${tipo}">${fmt(0)}</td>
+      <td class="td-pre cl-only" id="st-objcol-${tipo}">${fmt(0)}</td>
       <td class="td-pre" id="st-trein-${tipo}">${fmt(0)}</td>
-      <td class="td-pre-last" id="st-camp-${tipo}">${fmt(0)}</td>
+      <td class="td-pre-last cl-only" id="st-camp-${tipo}">${fmt(0)}</td>
       <td id="st-tot-${tipo}">${fmt(totTotal)}</td>`;
   } else {
     trT.innerHTML=`<td>Total</td><td>${fmt(totVol)}</td>
@@ -1407,8 +1414,8 @@ function renderTime(tipo) {
       <td class="td-com" id="st-acordo-${tipo}">${fmt(0)}</td>
       <td class="td-com-last" id="st-acordo2-${tipo}">${fmt(0)}</td>
       <td class="td-pre-first" id="st-pvol-${tipo}">${fmt(totPvol)}</td>
-      <td class="td-pre" id="st-objcol-${tipo}">${fmt(0)}</td>
-      <td class="td-pre-last" id="st-camp-${tipo}">${fmt(0)}</td>
+      <td class="td-pre cl-only" id="st-objcol-${tipo}">${fmt(0)}</td>
+      <td class="td-pre-last cl-only" id="st-camp-${tipo}">${fmt(0)}</td>
       <td id="st-tot-${tipo}">${fmt(totTotal)}</td>`;
   }
   tbodyEl.appendChild(trT);
@@ -1465,7 +1472,7 @@ function renderTimePremio(t) {
       <div class="row"><span class="lbl">Prêmio execução</span><span class="val" id="${k}-exec-val">R$ 0,00</span></div>
       <div class="row"><span class="lbl">Prêmio resultado</span><span class="val" id="${k}-res-val">R$ 0,00</span></div>
       ${T.trein ? `<div class="row" id="${k}-trein-row" style="display:none"><span class="lbl">Treinamento</span><span class="val" id="${k}-trein-val">R$ 0,00</span></div>` : ''}
-      <div class="row"><span class="lbl">Objetivo coletivo</span><span class="val" id="${k}-objcol-val">R$ 0,00</span></div>
+      ${temObjCol() ? `<div class="row"><span class="lbl">Objetivo coletivo</span><span class="val" id="${k}-objcol-val">R$ 0,00</span></div>` : ''}
       <p class="hint">Clique para ver o detalhamento</p>
     </div>
     <div class="card-total">
@@ -1484,7 +1491,7 @@ function renderTimePremio(t) {
     <td class="td-pre-first" id="s-${k}-exec">R$ 0,00</td>
     <td class="td-pre" id="s-${k}-res">R$ 0,00</td>
     ${T.trein ? `<td class="td-pre" id="s-${k}-trein">R$ 0,00</td>` : ''}
-    <td class="td-pre-last" id="s-${k}-objcol">R$ 0,00</td>
+    <td class="td-pre-last cl-only" id="s-${k}-objcol">R$ 0,00</td>
     <td id="s-${k}-tot">R$ 0,00</td>`;
     tbodyEl.appendChild(tr);
   });
@@ -1495,7 +1502,7 @@ function renderTimePremio(t) {
       <td class="td-pre-first" id="st-${t}-exec">R$ 0,00</td>
       <td class="td-pre" id="st-${t}-res">R$ 0,00</td>
       ${T.trein ? `<td class="td-pre" id="st-${t}-trein">R$ 0,00</td>` : ''}
-      <td class="td-pre-last" id="st-${t}-objcol">R$ 0,00</td>
+      <td class="td-pre-last cl-only" id="st-${t}-objcol">R$ 0,00</td>
       <td id="st-${t}-tot">R$ 0,00</td>`;
     tbodyEl.appendChild(trT);
   }
@@ -1560,12 +1567,12 @@ function _recalcCardInternal(tipo, key) {
   const insVal   = insQt * CFG.INSERCAO_VAL;
   const liqVal   = temInsLiq(tipo, d) ? comissaoLiquidados(key) : 0;
   const pVol     = premioVolume(d.volume);
-  const objCol   = state.manuais[`obj_col_${tipo}`] || 0;
+  const objCol   = objColTipo(tipo);
   const precQt   = getManual(key,'prec');
   const precQt2  = getManual(key,'prec2');
   const precVal  = (precQt + precQt2) * CFG.PRECATORIO_VAL;
   const trein    = (tipo==='juridico' && temTrein(d)) ? getManual(key,'trein') : 0;
-  const camp     = getManual(key,'camp');
+  const camp     = campPessoa(key);
   const acordoQt  = temAcordo(tipo) ? getManual(key,'acordo') : 0;
   const acordo2Qt = temAcordo(tipo) ? getManual(key,'acordo2') : 0;
   const acordoVal  = acordoQt * CFG.CREDITO_VAL;
@@ -1661,7 +1668,7 @@ function abrirModalIndividual(tipo, key) {
     html += field('Prêmio execução',  'p_exec',   pe ? premioVal(pe,'exec') : 0);
     html += field('Prêmio resultado', 'p_res',    pe ? premioVal(pe,'res')  : 0);
     if (TIMES_PREMIO[tipo].trein) html += field('Treinamento', 'p_trein', pe ? premioVal(pe,'trein') : 0);
-    html += field('Objetivo coletivo','p_objcol', objTime(tipo));
+    if (temObjCol()) html += field('Objetivo coletivo','p_objcol', objTime(tipo));
   } else {
     const d = tipo === 'comercial' ? state.comercial[key] : state.juridico[key];
     const m = state.manuais[key] || {};
@@ -1685,7 +1692,7 @@ function abrirModalIndividual(tipo, key) {
       }
     }
 
-    html += field('Campanha', 'camp', m.camp||0);
+    if (temCamp()) html += field('Campanha', 'camp', m.camp||0);
   }
 
   html += `<label class="mm-ok"><input type="checkbox" id="ind-ok" ${state.confirmados[`${tipo}:${key}`] ? 'checked' : ''} onchange="_modalIndDirty=true"> Nada a lançar para esta pessoa neste mês</label>`;
@@ -1706,7 +1713,7 @@ function aplicarModalInd() {
       state.manuais[pe.res]  = get('p_res');
       if (pe.trein) state.manuais[pe.trein] = get('p_trein');
     }
-    state.manuais[TIMES_PREMIO[tipo].objKey] = get('p_objcol');
+    if (temObjCol()) state.manuais[TIMES_PREMIO[tipo].objKey] = get('p_objcol');
     recalcTimePremio(tipo);
   } else {
     const d    = tipo === 'comercial' ? state.comercial[key] : state.juridico[key];
@@ -1722,7 +1729,7 @@ function aplicarModalInd() {
       if (isNic) { m.prec = get('prec'); m.prec2 = get('prec2'); }
       if (temTrein(d)) { m.trein = get('trein'); }
     }
-    m.camp = get('camp');
+    if (temCamp()) m.camp = get('camp');
     _recalcCardInternal(tipo, key);
     recalcTotals(tipo);
   }
@@ -1811,14 +1818,14 @@ function abrirModalManuais() {
   if (jurNomes.length) {
     const sec = document.createElement('div');
     sec.className = 'mm-team'; sec.dataset.team = 'juridico';
-    sec.innerHTML = `<div class="mm-team-label">${rotuloTipo('juridico')}</div>
+    sec.innerHTML = `<div class="mm-team-label">${rotuloTipo('juridico')}</div>` + (temObjCol() ? `
     <div class="mm-person">
       <div class="mm-person-name" style="font-size:12px;font-weight:600;color:var(--mu)">Prêmio coletivo do time</div>
       <div class="mm-field">
         <label>Objetivo coletivo do time</label>
         <input type="number" min="0" step="0.01" class="mm-input" id="mm-obj-col-juridico" value="${state.manuais['obj_col_juridico']||0}" placeholder="0,00">
       </div>
-    </div>`;
+    </div>` : '');
     jurNomes.forEach(key => {
       const d = state.juridico[key];
       const isNic  = temPrec(d);
@@ -1873,12 +1880,12 @@ function abrirModalManuais() {
             <input type="number" min="0" step="0.01" class="mm-input" id="mm-trein-jur-${sid(key)}" value="${m.trein||0}" placeholder="0,00">
           </div>
         </div>` : ''}
-        <div class="mm-field">
+        ${temCamp() ? `<div class="mm-field">
           <label>Campanha</label>
           <div class="mm-field-right">
             <input type="number" min="0" step="0.01" class="mm-input" id="mm-camp-jur-${sid(key)}" value="${m.camp||0}" placeholder="0,00">
           </div>
-        </div>
+        </div>` : ''}
         `;
       p.appendChild(criarNadaALancar(p.dataset.tipo, key));
       sec.appendChild(p);
@@ -1941,14 +1948,14 @@ function abrirModalManuais() {
     const sec = document.createElement('div');
     sec.className = 'mm-team'; sec.dataset.team = t;
     sec.innerHTML = `
-      <div class="mm-team-label">${T.label}</div>
+      <div class="mm-team-label">${T.label}</div>` + (temObjCol() ? `
       <div class="mm-person">
         <div class="mm-person-name" style="font-size:12px;font-weight:600;color:var(--mu)">Prêmio coletivo do time</div>
         <div class="mm-field">
           <label>Objetivo coletivo do time</label>
           <input type="number" min="0" step="0.01" class="mm-input" id="mm-obj-col-${t}" value="${objTime(t)}" placeholder="0,00">
         </div>
-      </div>` + T.pessoas.map(pe => `
+      </div>` : '') + T.pessoas.map(pe => `
       <div class="mm-person" data-tipo="${t}" data-key="${pe.key}">
         <div class="mm-person-name">${pe.nome}</div>
         <div class="mm-field">
@@ -1978,8 +1985,10 @@ function aplicarManuais() {
     state.confirmados[`${p.dataset.tipo}:${p.dataset.key}`] = !!p.querySelector('.mm-okbox')?.checked;
   });
   // Salvar obj_col antes de recalcular os cards
-  state.manuais['obj_col_juridico']  = numPos(document.getElementById('mm-obj-col-juridico')?.value);
-  state.manuais['obj_col_comercial'] = numPos(document.getElementById('mm-obj-col-comercial')?.value);
+  if (temObjCol()) {
+    state.manuais['obj_col_juridico']  = numPos(document.getElementById('mm-obj-col-juridico')?.value);
+    state.manuais['obj_col_comercial'] = numPos(document.getElementById('mm-obj-col-comercial')?.value);
+  }
 
   // Jurídico
   const jurRem = state.removedJuridico;
@@ -1995,7 +2004,7 @@ function aplicarManuais() {
     state.manuais[key].trein = temTrein(d) ? (numPos(document.getElementById(`mm-trein-jur-${sid(key)}`)?.value)) : 0;
     state.manuais[key].prec  = isNic ? (numPos(document.getElementById(`mm-prec-${sid(key)}`)?.value)) : 0;
     state.manuais[key].prec2 = isNic ? (numPos(document.getElementById(`mm-prec2-${sid(key)}`)?.value)) : 0;
-    state.manuais[key].camp  = numPos(document.getElementById(`mm-camp-jur-${sid(key)}`)?.value);
+    if (temCamp()) state.manuais[key].camp = numPos(document.getElementById(`mm-camp-jur-${sid(key)}`)?.value);
     _recalcCardInternal('juridico', key);
   });
   recalcTotals('juridico');
@@ -2013,7 +2022,7 @@ function aplicarManuais() {
 
   // Times de prêmio
   Object.entries(TIMES_PREMIO).forEach(([t, T]) => {
-    state.manuais[T.objKey] = numPos(document.getElementById(`mm-obj-col-${t}`)?.value);
+    if (temObjCol()) state.manuais[T.objKey] = numPos(document.getElementById(`mm-obj-col-${t}`)?.value);
     T.pessoas.forEach(pe => {
       state.manuais[pe.exec] = numPos(document.getElementById(`mm-${t}-${pe.key}-exec`)?.value);
       state.manuais[pe.res]  = numPos(document.getElementById(`mm-${t}-${pe.key}-res`)?.value);
@@ -2042,7 +2051,7 @@ function recalcTotals(tipo) {
   const data    = tipo==='comercial' ? state.comercial : state.juridico;
   const removed = tipo==='comercial' ? state.removedComercial : state.removedJuridico;
   const nomes   = Object.keys(data).filter(k=>!removed.includes(k));
-  const objCol  = state.manuais[`obj_col_${tipo}`] || 0;
+  const objCol  = objColTipo(tipo);
 
   let tCred=0, tAdic=0, tPrec=0, tPrec2=0, tIns=0, tLiq=0, tPv=0, tOc=0, tTrein=0, tCamp=0, tAcordo=0, tAcordo2=0, tT=0;
 
@@ -2057,7 +2066,7 @@ function recalcTotals(tipo) {
     const pv      = premioVolume(d.volume);
     const pr      = (getManual(key,'prec') + getManual(key,'prec2')) * CFG.PRECATORIO_VAL;
     const trein   = (tipo==='juridico' && temTrein(d)) ? getManual(key,'trein') : 0;
-    const camp    = getManual(key,'camp');
+    const camp    = campPessoa(key);
     const acordoQt  = temAcordo(tipo) ? getManual(key,'acordo') : 0;
     const acordo2Qt = temAcordo(tipo) ? getManual(key,'acordo2') : 0;
     const acordoVal  = acordoQt * CFG.CREDITO_VAL;
@@ -2169,7 +2178,7 @@ function abrirModalPremios(t, key) {
       <div class="breakdown-row"><span class="blbl">Prêmio execução</span><span class="bval gold">${fmt(exec)}</span></div>
       <div class="breakdown-row"><span class="blbl">Prêmio resultado</span><span class="bval gold">${fmt(res)}</span></div>
       ${tr > 0 ? `<div class="breakdown-row"><span class="blbl">Treinamento</span><span class="bval gold">${fmt(tr)}</span></div>` : ''}
-      <div class="breakdown-row"><span class="blbl">Objetivo coletivo</span><span class="bval gold">${fmt(objCol)}</span></div>
+      ${temObjCol() ? `<div class="breakdown-row"><span class="blbl">Objetivo coletivo</span><span class="bval gold">${fmt(objCol)}</span></div>` : ''}
     </div>`;
   document.getElementById('modal-total').textContent = fmt(exec + res + tr + objCol);
   document.getElementById('modalBackdrop').classList.add('open');
@@ -2592,7 +2601,7 @@ function gerarPDF(sel) {
         <tr class="total"><td>${rotTotal}</td><td>${resumo.pessoasUnicas}</td><td>${fmt(resumo.com)}</td><td>${fmt(resumo.pre)}</td><td>${fmt(totG)}</td><td>${filtrado ? pct(partSel) : (totG > 0 ? pct(100) : pct(0))}</td></tr>
       </tbody>
     </table>
-    <div class="rnote"><b>Comissões</b>: créditos, adicionais, acordos, inseridos, liquidados e precatório. <b>Prêmios</b>: objetivo de volume, objetivo coletivo, execução, resultado, treinamento e campanha.${resumo.multiFuncao.length ? ` O total de pessoas conta uma vez quem atua em mais de um time (${resumo.multiFuncao.join(', ')}).` : ''}</div>
+    <div class="rnote"><b>Comissões</b>: créditos comprados, créditos comprados adicionais, acordos, inseridos, liquidados e precatório. <b>Prêmios</b>: objetivo de volume, ${temObjCol() ? 'objetivo coletivo, ' : ''}execução, resultado, treinamento${temCamp() ? ' e campanha' : ''}.${resumo.multiFuncao.length ? ` O total de pessoas conta uma vez quem atua em mais de um time (${resumo.multiFuncao.join(', ')}).` : ''}</div>
   </div>
   <div class="resumo">
     <h2>Remuneração por pessoa</h2>
@@ -2675,8 +2684,8 @@ function montarRegistro() {
       const acordoVal  = acordoQt * CFG.CREDITO_VAL;
       const acordo2Val = acordo2Qt * CFG.CREDITO_VAL;
       const pVol    = premioVolume(d.volume);
-      const objCol  = state.manuais['obj_col_comercial']||0;
-      const campVal = getManual(key, 'camp');
+      const objCol  = objColTipo('comercial');
+      const campVal = campPessoa(key);
       const totCom  = credVal + adicVal + acordoVal + acordo2Val;
       const totPre  = pVol + objCol + campVal;
       rows.push([
@@ -2722,9 +2731,9 @@ function montarRegistro() {
       const precVal  = precVal1 + precVal2;
       const pVol     = premioVolume(d.volume);
       const nomeDisp = d.nome;
-      const objColJ  = state.manuais['obj_col_juridico']||0;
+      const objColJ  = objColTipo('juridico');
       const treinJ   = temTrein(d) ? getManual(key,'trein') : 0;
-      const campJ    = getManual(key,'camp');
+      const campJ    = campPessoa(key);
       const totCom   = credVal + adicVal + insVal + liqVal + precVal + acVal + acVal2;
       const totPre   = pVol + objColJ + treinJ + campJ;
 
@@ -2885,7 +2894,7 @@ function detalhePessoa(tipo, key) {
   const com = [], pre = [];
   const add = (arr, lbl, sub, val) => arr.push({ lbl, sub, val });
   add(com, 'Créditos comprados',  `${fmtN(d.creditos)} × ${TXT.cred}`,   d.creditos * CFG.CREDITO_VAL);
-  add(com, 'Créditos adicionais', `${fmtN(d.adicionais)} × ${TXT.cred}`, d.adicionais * CFG.CREDITO_VAL);
+  add(com, 'Créditos comprados adicionais', `${fmtN(d.adicionais)} × ${TXT.cred}`, d.adicionais * CFG.CREDITO_VAL);
   if (jur) {
     if (temInsLiq(tipo, d)) {
       const ins = getManual(key,'ins');
@@ -2904,8 +2913,8 @@ function detalhePessoa(tipo, key) {
     add(com, 'Créditos acordos adicionais',`${fmtN(a2)} × ${TXT.cred}`, a2 * CFG.CREDITO_VAL);
   }
   add(pre, 'Objetivo de volume', '', premioVolume(d.volume));
-  add(pre, 'Objetivo coletivo',  '', state.manuais[`obj_col_${tipo}`] || 0);
-  add(pre, 'Campanha',           '', getManual(key,'camp'));
+  if (temObjCol()) add(pre, 'Objetivo coletivo',  '', objColTipo(tipo));
+  if (temCamp())   add(pre, 'Campanha',           '', campPessoa(key));
   if (jur && getManual(key,'trein') > 0) add(pre, 'Treinamento', '', getManual(key,'trein'));
   const t = totaisPessoa(tipo, key);
   return {
@@ -2928,7 +2937,7 @@ function detalhePremio(t, pe) {
     nome: pe.nome, tag: T.label, tagCls: T.pdfTag, tipo: t, stats: null, com: [],
     pre: [{ lbl: 'Prêmio execução', sub: '', val: exec }, { lbl: 'Prêmio resultado', sub: '', val: res }]
       .concat(tr > 0 ? [{ lbl: 'Treinamento', sub: '', val: tr }] : [])
-      .concat([{ lbl: 'Objetivo coletivo', sub: '', val: obj }]),
+      .concat(temObjCol() ? [{ lbl: 'Objetivo coletivo', sub: '', val: obj }] : []),
     totCom: 0, totPre: exec + res + tr + obj, total: exec + res + tr + obj,
     pos: posicaoPessoa(t, pe.key, res0),
   };
@@ -2948,8 +2957,8 @@ function totaisPessoa(tipo, key) {
   if (temAcordo(tipo)) {
     com += (getManual(key,'acordo') + getManual(key,'acordo2')) * CFG.CREDITO_VAL;
   }
-  const pre = premioVolume(d.volume) + (state.manuais[`obj_col_${tipo}`] || 0)
-            + (jur && temTrein(d) ? getManual(key,'trein') : 0) + getManual(key,'camp');
+  const pre = premioVolume(d.volume) + objColTipo(tipo)
+            + (jur && temTrein(d) ? getManual(key,'trein') : 0) + campPessoa(key);
   return { com, pre, total: com + pre };
 }
 
